@@ -1,5 +1,7 @@
 pyspark==4.2.1
 pymongo
-pandas
+python-dotenv
+pandas<3
 matplotlib
 numpy
+pytest

@@ -1,43 +1,69 @@
-import os
-from pyspark.sql import DataFrame, SparkSession
+"""Pembersihan, tren bulanan, peringatan dini, partisi, dan RDD."""
+import numpy as np
 from pyspark.sql import functions as F
-from src.ingesti import buat_spark_session
+
+from src.config import buat_spark, hasil, path
+
+RE_EMAIL = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+RE_HP = r"(?<![0-9])(\+62|62|0)8[0-9]{8,11}(?![0-9])"
 
 
-def bersihkan_teks_dan_label(df: DataFrame) -> DataFrame:
-    df_bersih = df.dropna(subset=["content", "score"])
-    df_bersih = df_bersih.withColumn(
-        "content_clean",
-        F.trim(F.regexp_replace(F.lower(F.col("content")), r"[^a-z0-9\s]", " ")),
-    )
-    df_bersih = df_bersih.withColumn(
-        "content_clean",
-        F.regexp_replace(F.col("content_clean"), r"\s+", " "),
-    )
-    df_bersih = df_bersih.filter(F.length(F.col("content_clean")) > 3)
-    df_bersih = df_bersih.dropDuplicates(["content_clean", "at"])
-    df_bersih = df_bersih.withColumn(
-        "label_sentimen",
-        F.when(F.col("score") <= 2, 0)
-        .when(F.col("score") == 3, 1)
-        .otherwise(2),
-    )
-    return df_bersih.select("score", "at", "content_clean", "thumbsUpCount", "label_sentimen")
+def bersihkan(df):
+    """Buang baris tidak valid, bersihkan teks, beri label dari rating."""
+    d = (df.withColumn("score_i", F.col("score").cast("int"))
+           .withColumn("at_ts", F.to_timestamp("at")))
+    return (d.select("reviewId", "content", "appVersion",
+                     F.col("score_i").alias("score"), F.col("at_ts").alias("at"))
+        .filter(F.col("content").isNotNull() & (F.trim("content") != "")
+                & F.col("score").isNotNull() & F.col("at").isNotNull())
+        .withColumn("content_clean",
+            F.regexp_replace(F.regexp_replace(F.regexp_replace(F.lower(F.trim("content")),
+                r"https?://\S+", " "), RE_EMAIL, " "), RE_HP, " "))
+        .withColumn("content_clean", F.trim(F.regexp_replace("content_clean", r"\s+", " ")))
+        .withColumn("tahun", F.year("at"))
+        .withColumn("bulan", F.date_format("at", "yyyy-MM"))
+        .withColumn("label", F.when(F.col("score") <= 2, "negatif")
+                              .when(F.col("score") >= 4, "positif").otherwise("netral")))
 
 
-def jalankan_pemrosesan(
-    spark: SparkSession,
-    path_input: str = "data/processed/tokopedia_raw.parquet",
-    path_output: str = "data/processed/tokopedia_clean.parquet",
-) -> None:
-    os.makedirs(os.path.dirname(path_output), exist_ok=True)
-    df = spark.read.parquet(path_input)
-    df_hasil = bersihkan_teks_dan_label(df)
-    df_hasil.write.mode("overwrite").parquet(path_output)
-    print(f"Pemrosesan selesai: {df_hasil.count()} baris bersih tersimpan ke {path_output}")
+def buat_kandidat(valid):
+    """Teks lebih dari 3 karakter dan mengandung huruf."""
+    return valid.filter((F.length("content_clean") > 3) & F.col("content_clean").rlike("[a-z]"))
+
+
+def tren_bulanan(valid):
+    """Porsi negatif per bulan dengan status waspada dan lonjakan."""
+    b = (valid.groupBy("bulan")
+         .agg(F.count("*").alias("jumlah"),
+              F.sum((F.col("label") == "negatif").cast("int")).alias("negatif"))
+         .toPandas().sort_values("bulan").reset_index(drop=True))
+    b["porsi_negatif"] = (b["negatif"] / b["jumlah"] * 100).round(1)
+    rata3 = b["porsi_negatif"].rolling(3).mean().shift(1)     # 3 bulan sebelumnya
+    waspada = b["porsi_negatif"] >= 25
+    lonjakan = ((b["porsi_negatif"] - rata3) >= 10) & (b["jumlah"] >= 1000)
+    b["status"] = np.where(lonjakan, "lonjakan", np.where(waspada, "waspada", "normal"))
+    return b
+
+
+def proses(spark):
+    valid = bersihkan(spark.read.parquet(path("raw.parquet"))).persist()
+    valid.write.mode("overwrite").partitionBy("tahun").parquet(path("valid_per_tahun.parquet"))
+
+    kandidat = buat_kandidat(valid)
+    ringkas = [("data_mentah", spark.read.parquet(path("raw.parquet")).count()),
+               ("data_valid", valid.count()),
+               ("setelah_teks_pendek_dibuang", kandidat.count()),
+               ("teks_unik_3_kelas", kandidat.select("content_clean").distinct().count())]
+    with open(hasil("alur_data.csv"), "w") as f:
+        f.write("tahap,baris\n" + "".join(f"{t},{n}\n" for t, n in ringkas))
+
+    tren_bulanan(valid).to_csv(hasil("tren_bulanan.csv"), index=False)
+
+    # RDD: map masih lazy, shuffle terjadi saat reduceByKey dijalankan
+    rdd = valid.select("label").rdd.map(lambda r: (r["label"], 1))
+    print("jumlah per label (RDD):", sorted(rdd.reduceByKey(lambda x, y: x + y).collect()))
+    valid.unpersist()
 
 
 if __name__ == "__main__":
-    spark = buat_spark_session()
-    jalankan_pemrosesan(spark)
-    spark.stop()
+    proses(buat_spark())
