@@ -62,8 +62,8 @@ MongoDB (database `mahadata_kel3`) berisi `tren_bulanan` (62 dokumen) dan `ulasa
 
 ```bash
 # 1. Klon repositori
-git clone https://github.com/HANIFAHHASANAH-123140082/mahadata-if25-40402-kel03-ulasan-tokopedia.git
-cd mahadata-if25-40402-kel03-ulasan-tokopedia
+git clone https://github.com/HANIFAHHASANAH-123140082/mahadata-if25-40402-kel03-ulasan-aplikasi-tokopedia-2019-2024.git
+cd mahadata-if25-40402-kel03-ulasan-aplikasi-tokopedia-2019-2024
 
 # 2. Pasang pustaka (Java 17 harus sudah terpasang)
 pip install -r requirements.txt
