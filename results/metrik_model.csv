@@ -1,0 +1,5 @@
+model,dipilih_di_validasi,ambang,macro_f1,precision_neg,recall_neg,f1_neg,akurasi,tp,fp,fn,tn
+Logistic Regression,True,0.35,0.8777,0.8108,0.8138,0.8123,0.9127,4769,1113,1091,18285
+Logistic Regression,False,0.5,0.8671,0.856,0.7362,0.7916,0.91,4314,726,1546,18672
+Naive Bayes,False,0.5,0.8581,0.7102,0.8911,0.7904,0.8904,5222,2131,638,17267
+Naive Bayes,True,0.55,0.8585,0.7118,0.8894,0.7908,0.8908,5212,2110,648,17288

@@ -1,0 +1,5 @@
+panjang,recall_negatif
+1-3 kata,0.312
+4-7 kata,0.526
+8-15 kata,0.736
+>15 kata,0.882
