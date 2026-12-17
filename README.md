@@ -3,12 +3,12 @@
 Tugas Besar Mahadata (IF25-40402), Program Studi Teknik Informatika, Institut Teknologi Sumatera.
 Kelompok 3. Dosen pengampu: Meida Cahyo Untoro, S.Kom., M.Kom.
 
-**Link v1.0-final: **
+**Link v1.0-final:**
 - Folder Google Drive (UTS & UAS): https://drive.google.com/drive/folders/1utfSJRErvwNt_MgON0RXAREDSMOy1C8N?usp=sharing
 - Laporan UTS (Kelompok-03_UTS-Mahadata): https://docs.google.com/document/d/1XbXFmhVhSL8VRE3HOQIYdDxfSn7BDhnM/edit?usp=drive_link&ouid=106352571470751702801&rtpof=true&sd=true
 - Laporan Akhir UAS (Kelompok-03_UAS-Mahadata): https://docs.google.com/document/d/1FK5bu4rEI_8hJ70RshmUGPY851mapxFm/edit?usp=drive_link&ouid=106352571470751702801&rtpof=true&sd=true
 
-Tautan Repositori Kode (UAS / M4):
+**Tautan Repositori Kode (UAS / M4):**
 - Repositori Github: https://github.com/HANIFAHHASANAH-123140082/mahadata-if25-40402-kel03-ulasan-aplikasi-tokopedia-2019-2024.git
 - Rilis Final (v1.0-final): https://github.com/HANIFAHHASANAH-123140082/mahadata-if25-40402-kel03-ulasan-aplikasi-tokopedia-2019-2024/releases/tag/v1.0-final
 - Tag Rilis: v1.0-final
